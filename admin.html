@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Admin: add questions</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f5f6fb;--surf:#fff;--ink:#15183a;--mut:#5b6184;--line:#dde0ee;--pri:#2c3396;--onpri:#fff;--ok:#12794b;--bad:#b82e2e;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#12142b;--surf:#1b1e3d;--ink:#eceefb;--mut:#a0a6cc;--line:#2d3160;--pri:#9aa3ff;--onpri:#10122b;--ok:#5fdca0;--bad:#ff8f8f;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 18px 48px}
+h1{font-size:2rem;margin:14px 0 4px}h3{margin:28px 0 8px}p{color:var(--mut)}
+label.f{display:block;margin:14px 0 6px;font-size:.9rem;font-weight:600;color:var(--mut)}
+.inp{font:inherit;width:100%;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--surf);color:var(--ink)}
+textarea.inp{min-height:84px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cks{display:flex;flex-wrap:wrap;gap:8px 16px}.cks label{display:flex;gap:6px;align-items:center}
+.btn{font:inherit;font-weight:600;padding:12px 20px;border-radius:10px;border:2px solid var(--pri);background:var(--pri);color:var(--onpri);cursor:pointer;margin:20px 10px 0 0}
+.btn.alt{background:transparent;color:var(--pri)}.btn:disabled{opacity:.5}
+.chip{font:inherit;font-size:.9rem;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--surf);color:var(--ink);cursor:pointer}
+.msg{font-weight:600;margin-top:14px}.bad{color:var(--bad)}.good{color:var(--ok)}
+.li{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:.95rem}
+a{color:var(--pri)}[hidden]{display:none!important}
+</style></head><body><main>
+<a href="index.html">← Back to practice</a>
+<h1>Admin</h1>
+
+<section id="login" hidden>
+  <p>Sign in with the admin email to add questions.</p>
+  <label class="f" for="em">Email</label><input class="inp" id="em" type="email" autocomplete="username">
+  <label class="f" for="pw">Password</label><input class="inp" id="pw" type="password" autocomplete="current-password">
+  <button class="btn" id="si">Sign in</button>
+  <div class="msg bad" id="lm" role="alert"></div>
+</section>
+
+<section id="panel" hidden>
+  <p>Signed in as <b id="who"></b>. <button class="chip" id="so">Sign out</button></p>
+  <h3 style="margin-top:8px">Add a question</h3>
+  <label class="f" for="t">Topic</label>
+  <input class="inp" id="t" list="tl" placeholder="Choose or type a topic"><datalist id="tl"><option>Quantitative</option><option>Logical</option><option>Verbal</option><option>Data Interpretation</option><option>Code Reading</option><option>Situational</option></datalist>
+  <label class="f" for="q">Question</label><textarea class="inp" id="q"></textarea>
+  <label class="f">Options (A and B are required)</label>
+  <div class="two"><input class="inp" id="o0" placeholder="Option A"><input class="inp" id="o1" placeholder="Option B"><input class="inp" id="o2" placeholder="Option C"><input class="inp" id="o3" placeholder="Option D"></div>
+  <label class="f" for="a">Correct answer</label>
+  <select class="inp" id="a"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select>
+  <label class="f" for="e">Solution explanation (optional)</label><textarea class="inp" id="e"></textarea>
+  <label class="f">Companies that ask this</label><div class="cks" id="cs"></div>
+  <button class="btn" id="sv">Save question</button>
+  <div class="msg" id="m" role="status"></div>
+  <h3>Questions you added (<span id="n">0</span>)</h3>
+  <div id="list"></div>
+</section>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,addDoc,deleteDoc,doc,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {firebaseConfig} from "./firebase-config.js";
+const $=i=>document.getElementById(i);
+const CO={T:"TCS",I:"Infosys",W:"Wipro",A:"Accenture",C:"Cognizant",P:"Capgemini",Z:"Amazon",O:"Others"};
+$("cs").innerHTML=Object.entries(CO).map(([k,v])=>`<label><input type="checkbox" class="c" value="${k}"> ${v}</label>`).join("");
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const say=(el,t,ok)=>{el.textContent=t;el.className="msg "+(ok?"good":"bad")};
+const err=e=>{const c=e&&e.code||"";
+  if(c.includes("invalid-credential")||c.includes("wrong-password")||c.includes("user-not-found"))return"Wrong email or password.";
+  if(c.includes("api-key"))return"The API key in firebase-config.js is not correct. Copy it again from Firebase.";
+  if(c.includes("unauthorized-domain"))return"Add maheshgiddaluru25.github.io under Authentication > Settings > Authorized domains.";
+  if(c.includes("permission-denied"))return"This account is not allowed to change questions.";
+  if(c.includes("too-many-requests"))return"Too many attempts. Wait a few minutes and try again.";
+  if(c.includes("network"))return"No internet connection.";
+  return"Something went wrong. "+c};
+async function refresh(){
+  const s=await getDocs(collection(db,"questions"));
+  const l=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.at||0)-(b.at||0));
+  $("n").textContent=l.length;const box=$("list");box.textContent="";
+  if(!l.length){const p=document.createElement("p");p.textContent="None yet. Fill in the form above to add your first one.";box.append(p);return}
+  l.forEach(x=>{const r=document.createElement("div");r.className="li";const sp=document.createElement("span");const q=String(x.q||"");sp.textContent=q.slice(0,90)+(q.length>90?"…":"");
+    const b=document.createElement("button");b.className="chip";b.textContent="Delete";
+    b.onclick=async()=>{if(!confirm("Delete this question?"))return;try{await deleteDoc(doc(db,"questions",x.id));await refresh()}catch(e){say($("m"),err(e))}};
+    r.append(sp,b);box.append(r)});
+}
+onAuthStateChanged(auth,u=>{
+  $("login").hidden=!!u;$("panel").hidden=!u;
+  if(u){$("who").textContent=u.email;refresh().catch(e=>say($("m"),err(e)))}
+});
+$("si").onclick=async()=>{
+  $("si").disabled=true;
+  try{await signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value);$("pw").value="";$("lm").textContent=""}
+  catch(e){say($("lm"),err(e))}
+  $("si").disabled=false;
+};
+$("so").onclick=()=>signOut(auth);
+$("sv").onclick=async()=>{
+  const g=i=>$(i).value.trim(),m=$("m");
+  const t=g("t"),q=g("q"),e=g("e"),ai=+g("a"),raw=[0,1,2,3].map(i=>g("o"+i));
+  const c=[...document.querySelectorAll(".c:checked")].map(x=>x.value).join("")||Object.keys(CO).join("");
+  if(!t||!q||!raw[0]||!raw[1]||!raw[ai]){return say(m,"Add a topic, the question, options A and B, and make sure the correct answer is not empty.")}
+  const o=raw.filter(Boolean),a=raw.slice(0,ai).filter(Boolean).length;
+  const data={t,c,q,o,a,at:Date.now()};if(e)data.e=e;
+  $("sv").disabled=true;
+  try{await addDoc(collection(db,"questions"),data);say(m,"Saved. It is now live for everyone.",true);
+    ["q","e","o0","o1","o2","o3"].forEach(i=>$(i).value="");await refresh()}
+  catch(x){say(m,err(x))}
+  $("sv").disabled=false;
+};
+</script></main></body></html>
