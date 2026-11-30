@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Add a question</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f5f6fb;--surf:#fff;--ink:#15183a;--mut:#5b6184;--line:#dde0ee;--pri:#2c3396;--onpri:#fff;--ok:#12794b;--bad:#b82e2e;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#12142b;--surf:#1b1e3d;--ink:#eceefb;--mut:#a0a6cc;--line:#2d3160;--pri:#9aa3ff;--onpri:#10122b;--ok:#5fdca0;--bad:#ff8f8f;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 18px 48px}
+h1{font-size:2rem;margin:14px 0 4px}p{color:var(--mut)}
+label.f{display:block;margin:14px 0 6px;font-size:.9rem;font-weight:600;color:var(--mut)}
+.inp{font:inherit;width:100%;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--surf);color:var(--ink)}
+textarea.inp{min-height:84px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cks{display:flex;flex-wrap:wrap;gap:8px 16px}.cks label{display:flex;gap:6px;align-items:center}
+.btn{font:inherit;font-weight:600;padding:12px 20px;border-radius:10px;border:2px solid var(--pri);background:var(--pri);color:var(--onpri);cursor:pointer;margin:20px 10px 0 0}
+.btn.alt{background:transparent;color:var(--pri)}
+pre{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:14px;white-space:pre-wrap;word-break:break-word;font-size:.85rem;color:var(--ink)}
+.msg{font-weight:600;margin-top:14px}.bad{color:var(--bad)}.good{color:var(--ok)}
+a{color:var(--pri)}ol{color:var(--mut);padding-left:20px}
+</style></head><body><main>
+<a href="index.html">← Back to practice</a>
+<h1>Add a question</h1>
+<p>Fill in the form and create the code. Then paste it into <b>questions.js</b> on GitHub. Only you can save changes there, because only you own the repository.</p>
+<label class="f" for="t">Topic</label>
+<input class="inp" id="t" list="tl" placeholder="Choose or type a topic"><datalist id="tl"><option>Quantitative</option><option>Logical</option><option>Verbal</option><option>Data Interpretation</option><option>Code Reading</option><option>Situational</option></datalist>
+<label class="f" for="q">Question</label><textarea class="inp" id="q"></textarea>
+<label class="f">Options (A and B are required)</label>
+<div class="two"><input class="inp" id="o0" placeholder="Option A"><input class="inp" id="o1" placeholder="Option B"><input class="inp" id="o2" placeholder="Option C"><input class="inp" id="o3" placeholder="Option D"></div>
+<label class="f" for="a">Correct answer</label>
+<select class="inp" id="a"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select>
+<label class="f" for="e">Solution explanation (optional)</label><textarea class="inp" id="e"></textarea>
+<label class="f">Companies that ask this</label><div class="cks" id="cs"></div>
+<button class="btn" id="go">Create code</button>
+<div id="out" hidden>
+<div class="msg good" id="m" role="status"></div>
+<pre id="code"></pre>
+<button class="btn" id="cp">Copy code</button>
+<a class="btn alt" style="text-decoration:none;display:inline-block" target="_blank" rel="noopener" href="https://github.com/MaheshGiddaluru25/aptitude-ready/edit/main/questions.js">Open questions.js on GitHub</a>
+<ol><li>Click Copy code.</li><li>Open questions.js on GitHub. Scroll to the end and find the last line, which is <b>];</b>.</li><li>Click at the start of that line, paste, then click Commit changes.</li><li>Wait a minute, then open your site and reload it twice.</li></ol>
+</div>
+<script>
+const CO={T:"TCS",I:"Infosys",W:"Wipro",A:"Accenture",C:"Cognizant",P:"Capgemini",Z:"Amazon",O:"Others"};
+const $=i=>document.getElementById(i),J=JSON.stringify;
+$("cs").innerHTML=Object.entries(CO).map(([k,v])=>`<label><input type="checkbox" class="c" value="${k}"> ${v}</label>`).join("");
+$("go").onclick=()=>{
+  const t=$("t").value.trim(),q=$("q").value.trim(),e=$("e").value.trim(),ai=+$("a").value,raw=[0,1,2,3].map(i=>$("o"+i).value.trim());
+  const c=[...document.querySelectorAll(".c:checked")].map(x=>x.value).join("")||Object.keys(CO).join("");
+  const m=$("m");$("out").hidden=false;
+  if(!t||!q||!raw[0]||!raw[1]||!raw[ai]){m.className="msg bad";m.textContent="Add a topic, the question, options A and B, and make sure the correct answer is not empty.";$("code").textContent="";return}
+  const o=raw.filter(Boolean),a=raw.slice(0,ai).filter(Boolean).length;
+  $("code").textContent=`{t:${J(t)},c:${J(c)},q:${J(q)},o:${J(o)},a:${a}${e?`,e:${J(e)}`:""}},\n`;
+  m.className="msg good";m.textContent="Code created. Copy it next.";
+};
+$("cp").onclick=async()=>{
+  const t=$("code").textContent;
+  try{await navigator.clipboard.writeText(t);$("m").textContent="Copied. Now paste it into questions.js."}
+  catch(e){const r=document.createRange();r.selectNodeContents($("code"));const s=getSelection();s.removeAllRanges();s.addRange(r);$("m").textContent="Select and copy the code above."}
+};
+</script></main></body></html>
